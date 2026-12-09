@@ -166,6 +166,55 @@ Usa *matchers* por tipo (`stringType`, `decimalType`, regex `[A-Z]{3}` para la m
 
 ---
 
+## Resultados de la ejecución
+
+Ejecutado en Windows 11 con Java 21 (Eclipse Adoptium), Maven 3.9.16 y Docker Desktop.
+
+### 1. Todas las pruebas: `mvn test`
+
+![Resultado de mvn test](capturas/01-mvn-test.png)
+
+Ejecución completa de los tres ejercicios:
+
+- **`Tests run: 70, Failures: 0, Errors: 0, Skipped: 0`** → las 70 pruebas pasaron y ninguna fue omitida.
+- **`BUILD SUCCESS`** → el build terminó sin errores (1 min 06 s).
+- La línea de arriba corresponde a **`TransactionRepositoryPostgresTest`**: 11 pruebas ejecutadas sobre **PostgreSQL real levantado con Testcontainers** (por eso tarda ~27 s, el tiempo de iniciar el contenedor). Esto evidencia la migración a Postgres del Ejercicio B.
+- Las líneas `Hibernate: delete from transactions where id=?` son las sentencias SQL que se ejecutan al limpiar los datos antes de cada caso de prueba.
+
+| Clase de prueba | Ejercicio | Pruebas |
+|---|---|---|
+| `CommissionServiceTest` | A | 35 |
+| `TransactionRepositoryH2Test` | B (H2) | 10 |
+| `TransactionRepositoryPostgresTest` | B (PostgreSQL + Testcontainers) | 11 |
+| `PaymentAuthorizePactTest` | C (Pact) | 3 |
+| `PaymentClientWireMockTest` | C (WireMock) | 11 |
+| **Total** | | **70** |
+
+### 2. Mutation testing en consola: `mvn test-compile org.pitest:pitest-maven:mutationCoverage`
+
+![Resultado de PIT en consola](capturas/02-pit-consola.png)
+
+Estadísticas de PIT sobre `CommissionService` (Ejercicio A):
+
+- **`Line Coverage: 23/23 (100%)`** → las pruebas ejecutan todas las líneas de la clase.
+- **`Generated 21 mutations Killed 21 (100%)`** → PIT introdujo 21 errores en el código (cambiar `<=` por `<`, cambiar el redondeo, eliminar validaciones, etc.) y las pruebas detectaron los 21.
+- **`Mutations with no coverage 0. Test strength 100%`** → no queda código sin probar y cada mutante en código cubierto fue detectado.
+- **`Ran 81 tests (3.86 tests per mutation)`** → número de ejecuciones de pruebas que hizo PIT para evaluar los mutantes.
+- **`BUILD SUCCESS`** → se superó el umbral mínimo configurado (90 % de mutantes muertos y 90 % de cobertura de líneas).
+- El mensaje sobre *Arcmutate Spring plugin* es solo un aviso de una extensión comercial de PIT; no afecta al resultado.
+
+### 3. Reporte HTML de PIT: `target/pit-reports/index.html`
+
+![Reporte HTML de PIT](capturas/03-pit-reporte.png)
+
+El mismo resultado en el reporte que genera PIT:
+
+- **Number of Classes: 1** → se analizó la clase `CommissionService`.
+- **Line Coverage 23/23**, **Mutation Coverage 21/21** y **Test Strength 21/21**, todos al **100 %**.
+- El desglose por paquete (`com.udla.estrategiapruebas.comisiones`) permite entrar a la clase y ver, línea por línea, cada mutación aplicada y la prueba que la detectó (*KILLED*).
+
+---
+
 ## Pirámide de pruebas
 
 ```
